@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Training course schedule</title>
-<meta name="claude:search" content="A monthly training scheduler that places four technical training days on the Tuesday and Wednesday of the first and third week of each month. It flags public-holiday clashes and missing details, shows which reminders are due this week (3 days before each session), and produces bilingual English and Malay (Bahasa Melayu) reminder messages with a banner image, ready to copy, email or download as a PDF. Dark plum calendar layout with rose highlights; works on a phone.">
+<meta name="claude:search" content="A monthly training scheduler that places four technical training days on the Tuesday and Wednesday of the first and third week of each month. It flags public-holiday clashes and missing details, shows which reminders are due this week (3 days before each session), and produces bilingual English and Malay (Bahasa Melayu) reminder messages with a banner image, ready to copy, email or download as a PDF. Dark plum calendar layout with rose highlights; works on a phone and can be installed as a desktop app.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1a0f1f">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Training">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -108,6 +116,7 @@ ol.steps{padding-left:1.2em;display:grid;gap:6px;max-width:75ch}
       <strong id="mname">—</strong>
       <button id="next" aria-label="Next month">›</button>
       <button id="thism">Today</button>
+      <button id="install" class="pri" hidden>Install on this PC</button>
     </div>
   </div>
 </header>
@@ -630,6 +639,29 @@ $('#pdfnote').textContent=isFile?'':'';
     return}
   const use=window.claude&&window.claude.use;
   if(!use){mode='local';return}
+  use('desktop').then(async d=>{
+    if(!d)return;
+    if(d.window&&d.app){
+      const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');
+      x.fillStyle='#1a0f1f';x.beginPath();x.roundRect(0,0,256,256,56);x.fill();
+      x.fillStyle='#ffffff';x.beginPath();x.roundRect(44,58,168,158,22);x.fill();
+      x.fillStyle='#ff8fa3';x.beginPath();x.roundRect(44,58,168,48,[22,22,0,0]);x.fill();
+      x.fillStyle='#8f7aa8';[86,170].forEach(px=>{x.beginPath();x.roundRect(px-8,40,16,36,8);x.fill()});
+      x.fillStyle='#ff8fa3';[[70,124],[110,124],[70,164],[110,164]].forEach(([a,b])=>{x.beginPath();x.roundRect(a,b,30,30,6);x.fill()});
+      x.fillStyle='#e6dcea';[[150,124],[150,164]].forEach(([a,b])=>{x.beginPath();x.roundRect(a,b,30,30,6);x.fill()});
+      d.app.dock.setIcon(cv.toDataURL('image/png')).catch(()=>{});
+      return;
+    }
+    const b=$('#install');
+    const offer=s=>{
+      if(s==='opened'||s==='cancelled')return;
+      const open=s==='installed'&&d.install.open;
+      if(open||s==='available'){b.textContent=open?'Open the PC app':'Install on this PC';b.hidden=false;
+        b.onclick=()=>d.install[open?'open':'request']().then(offer,e=>toast('Could not install: '+(e.message||e)))}
+      else b.hidden=true;
+    };
+    try{offer(await d.install.state())}catch(e){}
+  }).catch(()=>{});
   const timer=setTimeout(()=>{$('#sync').textContent='Still connecting… your schedule shows what this device last saw.'},10000);
   use('downloads').then(d=>{dl=d;if(!d){$('#pdf').disabled=true;$('#pdfnote').textContent='Downloads aren’t available in this view. Open the page on claude.ai, signed in, to download the PDF.'}}).catch(()=>{});
   try{
@@ -649,5 +681,6 @@ $('#pdfnote').textContent=isFile?'':'';
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#imp,#hdate,#hname,#hscope,#htent,#c_en,#c_ms,#c_tr,#c_ve,#c_ti').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>
