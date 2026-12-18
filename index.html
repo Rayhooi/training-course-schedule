@@ -263,7 +263,7 @@ const S={courses:{},sessions:{},holidays:{},settings:{}};
 let db=null,dl=null,mode='local';
 const LS='tcs.v1';
 const isFile=location.protocol==='file:';
-const inClaude=!!(window.claude&&window.claude.use);
+const inClaude=false;
 const cfg=()=>({...DEF,...(S.settings.main||{})});
 
 /* ---------- sample data, used only when the page is opened as a local file ---------- */
@@ -637,7 +637,7 @@ $('#pdfnote').textContent=isFile?'':'';
   if(isFile){
     if(location.hash==='#demopdf'){try{const blob=await buildPdf(2027,0);const buf=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<buf.length;i+=8192)s+=String.fromCharCode.apply(null,buf.subarray(i,i+8192));$('#b64').textContent=btoa(s);document.title='PDF-READY'}catch(e){$('#b64').textContent='ERR '+e.message}}
     return}
-  const use=window.claude&&window.claude.use;
+  const use=null;
   if(!use){mode='local';return}
   use('desktop').then(async d=>{
     if(!d)return;
