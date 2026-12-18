@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Training course schedule</title>
+<meta name="claude:search" content="A monthly training scheduler that places four technical training days on the Tuesday and Wednesday of the first and third week of each month. It flags public-holiday clashes and missing details, shows which reminders are due this week (3 days before each session), and produces bilingual English and Malay (Bahasa Melayu) reminder messages with a banner image, ready to copy, email or download as a PDF. Dark plum calendar layout with rose highlights; works on a phone.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--ink:#fff;--soft:#d9cde0;--rose:#ff8fa3;--dusk:#8f7aa8;--card:#25162c;--line:#3e2a47;--warn:#ffd27a;--err:#ff7b7b;--ok:#9fe3b9}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-weight:300;font-size:clamp(32px,6vw,52px)}
+h2{font-weight:600;font-size:clamp(24px,3.4vw,34px);margin-bottom:6px}
+h3{margin:0;font-size:18px}
+p{margin:.4em 0}
+.sub{color:var(--soft);max-width:70ch}
+.small{font-size:13px;color:var(--soft)}
+a{color:var(--rose)}
+button,.btn,select,input,textarea{font:inherit;font-size:16px}
+button,.btn{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:#311e39;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{border-color:var(--dusk)}
+button.pri,.btn.pri{background:var(--rose);color:#1a0f1f;border-color:var(--rose);font-weight:600}
+button:disabled,.btn.off{opacity:.45;cursor:not-allowed;pointer-events:none}
+:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+select,input,textarea{background:#140a18;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.top{border-bottom:1px solid var(--line);padding-block:20px}
+.top .wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+.nav{display:flex;gap:8px;align-items:center}
+.nav strong{font-size:20px;min-width:9ch;text-align:center}
+#sync{font-size:13px;color:var(--soft)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .h{font-size:13px;color:var(--dusk);text-align:center;padding-bottom:2px}
+.cal .c{min-height:clamp(52px,8vw,84px);background:var(--card);border-radius:8px;padding:6px;font-size:13px;display:flex;flex-direction:column;gap:2px}
+.cal .c b{font-size:15px}
+.cal .c i{font-style:normal;font-size:12px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cal .out{opacity:.25}
+.cal .train{background:var(--rose);color:#1a0f1f}
+.cal .hol{background:#3a2747;color:var(--warn)}
+.cal .train.hol{background:var(--err);color:#1a0f1f}
+.cal .rem{box-shadow:inset 0 0 0 2px var(--dusk)}
+.cal .today{box-shadow:inset 0 0 0 2px var(--ink)}
+.list{display:grid;gap:10px;align-content:start}
+.li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border-radius:12px;background:var(--card)}
+.li .d{font-family:"Inter Tight",sans-serif;font-weight:600;font-size:26px;line-height:1;text-align:center;min-width:3ch}
+.li .d small{display:block;font-size:12px;font-weight:400;color:var(--soft)}
+.chip{font-size:13px;padding:3px 10px;border-radius:99px;white-space:nowrap;border:1px solid currentColor}
+.c-ok{color:var(--ok)}.c-warn{color:var(--warn)}.c-err{color:var(--err)}.c-sent{color:var(--dusk)}
+.banner{background:var(--rose);color:#1a0f1f;border-radius:12px;padding:12px 16px;margin-bottom:16px}
+.banner a{color:#1a0f1f}
+.week{background:#22142a}
+.due{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));margin-top:12px}
+.due .li{grid-template-columns:minmax(0,1fr) auto}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));margin-top:16px}
+.card{background:var(--card);border-radius:16px;padding:16px;display:grid;gap:12px}
+.card .hd{display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap}
+.big{font-family:"Inter Tight",sans-serif;font-weight:600;font-size:30px;line-height:1.05}
+.probs{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:14px}
+.probs li{padding:6px 10px;border-radius:8px;background:#1a0f1f}
+.probs .err{color:var(--err)}.probs .warn{color:var(--warn)}
+.msgs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media(max-width:600px){.msgs{grid-template-columns:minmax(0,1fr)}}
+pre.msg{white-space:pre-wrap;word-break:break-word;margin:0;background:#140a18;border:1px solid var(--line);border-radius:10px;padding:12px;font:15px/1.6 Inter,sans-serif;min-height:120px}
+details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--rose)}
+.card img{width:100%;border-radius:10px;display:block}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--dusk);font-weight:600}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink);font-size:16px}
+.chk input{width:22px;height:22px;min-height:0}
+#modal,#cmodal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:50}
+#modal[hidden],#cmodal[hidden]{display:none}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:520px;width:100%;display:grid;gap:12px;max-height:90vh;overflow:auto}
+#mb{white-space:pre-wrap}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:#1a0f1f;padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:60;max-width:calc(100% - 32px)}
+#toast[hidden]{display:none}
+#toast button{min-height:36px;background:#1a0f1f;color:#fff;border:0}
+.scroll{overflow-x:auto}
+.foot{border-top:1px solid var(--line)}
+ol.steps{padding-left:1.2em;display:grid;gap:6px;max-width:75ch}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dusk)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>Training course schedule</h1>
+      <p class="sub">4 training days a month, on Tue + Wed of Week 1 and Week 3. A reminder goes out 3 days before each one, in English and Bahasa Melayu.</p>
+      <div id="sync">Loading saved data…</div>
+    </div>
+    <div class="nav">
+      <button id="prev" aria-label="Previous month">‹</button>
+      <strong id="mname">—</strong>
+      <button id="next" aria-label="Next month">›</button>
+      <button id="thism">Today</button>
+    </div>
+  </div>
+</header>
+
+<section class="band hero">
+  <div class="wrap">
+    <div>
+      <div id="sample" class="banner" hidden>Sample courses are loaded, marked “sample” in the course list. Replace them with your real course list (from your PDF) and check the time and venue in Settings before sending anything.</div>
+      <div class="cal" id="cal"></div>
+      <p class="small">Rose = training day · red = training day on a holiday · outlined = reminder day · gold = holiday</p>
+    </div>
+    <div>
+      <h2 id="monthTitle">This month</h2>
+      <div class="list" id="mlist"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="pri" id="pdf">Download PDF list</button>
+        <button id="fill">Fill empty sessions</button>
+      </div>
+      <p class="small" id="pdfnote"></p>
+    </div>
+  </div>
+</section>
+
+<section class="band week">
+  <div class="wrap">
+    <h2>Reminders to send this week</h2>
+    <p class="sub" id="weekrange"></p>
+    <div class="due" id="due"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Sessions and messages</h2>
+    <p class="sub">Choose a course for each session, check the message, then copy it, open an email draft or open WhatsApp. Nothing is sent automatically: you press Send yourself, then tap “Mark as sent”.</p>
+    <div class="cards" id="cards"></div>
+  </div>
+</section>
+
+<section class="band week" id="courses">
+  <div class="wrap">
+    <h2>Course list</h2>
+    <p class="sub">The courses from your PDF. Sessions pick from this list. An English and a Malay name are both needed before a reminder can be sent.</p>
+    <div class="scroll"><table class="stack" id="ctable"></table></div>
+    <div class="row" style="margin-top:12px"><button class="pri" id="cadd">Add a course</button></div>
+    <details style="margin-top:16px">
+      <summary>Paste courses from your PDF</summary>
+      <p class="small">Copy the course table from your PDF and paste it here, one course per line, with the fields separated by | or a tab:<br>English name | Malay name | Trainer | Venue | Time<br>Only the English name is required. Lines that can’t be read are listed for you to fix. Nothing is guessed.</p>
+      <textarea id="imp" rows="6" placeholder="Fault diagnosis and troubleshooting | Diagnosis kerosakan dan penyelesaian masalah | Trainer name | Training room | 9:00 am – 5:00 pm"></textarea>
+      <div class="row" style="margin-top:8px"><button id="impgo">Check lines</button></div>
+      <div id="impout"></div>
+    </details>
+  </div>
+</section>
+
+<section class="band" id="holidays">
+  <div class="wrap">
+    <h2>Holidays</h2>
+    <p class="sub">A training day that lands on a listed holiday is flagged, and you choose the new date yourself. The 2027 dates come from timeanddate.com (checked 17 Dec 2026). Dates marked tentative depend on moon sighting. Check them against the official gazette.</p>
+    <div class="grid2" style="margin-bottom:12px">
+      <div><label for="hdate">Date</label><input type="date" id="hdate"></div>
+      <div><label for="hname">Name</label><input id="hname" placeholder="e.g. Company day off"></div>
+      <div><label for="hscope">Type</label><select id="hscope"><option value="national">National (all states)</option><option value="state">State / some states only</option><option value="company">Company day off</option></select></div>
+      <div><label class="chk"><input type="checkbox" id="htent"> Tentative date</label><button id="hadd">Add holiday</button></div>
+    </div>
+    <div class="scroll"><table class="stack" id="htable"></table></div>
+  </div>
+</section>
+
+<section class="band week" id="settings">
+  <div class="wrap">
+    <h2>Settings</h2>
+    <div class="grid2">
+      <div><label for="s_sender">Your email (shown in the message as the contact)</label><input id="s_sender" type="email"></div>
+      <div><label for="s_to">Staff emails for the draft (comma-separated, optional)</label><input id="s_to" type="text"></div>
+      <div><label for="s_time">Default time</label><input id="s_time" placeholder="e.g. 9:00 am – 5:00 pm"></div>
+      <div><label for="s_venue">Default venue</label><input id="s_venue" placeholder="e.g. Training room, Level 2"></div>
+    </div>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="s_fri"> If a reminder falls on a Saturday or Sunday, send it on the Friday before instead</label>
+    <p class="small">The default is exactly 3 days before. Tue/Wed training means the reminder always lands on a Sat/Sun.</p>
+    <div class="msgs" style="margin-top:12px">
+      <div><label for="s_en">English message template</label><textarea id="s_en" rows="12"></textarea></div>
+      <div><label for="s_ms">Bahasa Melayu message template</label><textarea id="s_ms" rows="12"></textarea></div>
+    </div>
+    <p class="small">Fields you can use: {course_en} {course_ms} {day_en} {date_en} {day_ms} {date_ms} {time} {venue} {trainer} {note} {sender}. A line whose field is empty (such as no trainer) is left out.</p>
+    <div class="row"><button id="tplreset">Reset templates</button></div>
+  </div>
+</section>
+
+<section class="band foot">
+  <div class="wrap">
+    <h2>How to use it</h2>
+    <ol class="steps">
+      <li>Once: load your course list (Course list → paste from your PDF), then set the time, venue and staff emails in Settings.</li>
+      <li>Each month: open the month. The 4 dates are already set (Tue + Wed of Week 1 and Week 3). Choose a course for each session, or tap “Fill empty sessions”.</li>
+      <li>Fix anything shown in red: a holiday clash, a missing course, time or venue. The app won’t make a message until it’s fixed.</li>
+      <li>Every week (Monday is best): open the app. “Reminders to send this week” lists what’s due. Copy the message or open the email draft, press Send yourself, then tap “Mark as sent”.</li>
+      <li>Need a printout or file? Tap “Download PDF list”: a summary page and one page per session, with the image and both messages.</li>
+    </ol>
+  </div>
+</section>
+
+<div id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="box"><h3 id="mt"></h3><div id="mb"></div><div class="row"><button class="pri" id="mok">Confirm</button><button id="mno">Cancel</button></div></div>
+</div>
+<div id="cmodal" hidden role="dialog" aria-modal="true" aria-labelledby="ct">
+  <form class="box" id="cform">
+    <h3 id="ct">Course</h3>
+    <div><label for="c_en">English name (required)</label><input id="c_en" required></div>
+    <div><label for="c_ms">Malay name (nama kursus)</label><input id="c_ms"></div>
+    <div><label for="c_tr">Trainer</label><input id="c_tr"></div>
+    <div><label for="c_ve">Venue (blank = default)</label><input id="c_ve"></div>
+    <div><label for="c_ti">Time (blank = default)</label><input id="c_ti"></div>
+    <div class="row"><button class="pri" type="submit">Save course</button><button type="button" id="ccancel">Cancel</button></div>
+  </form>
+</div>
+<div id="toast" hidden><span id="tmsg"></span><button id="tundo">Undo</button></div>
+<pre id="b64" hidden></pre>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
+const okDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')&&!isNaN(parse(s));
+const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const MEN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DEN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DMS=['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
+const MMS=['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
+const fmtEn=d=>`${d.getDate()} ${MEN[d.getMonth()]} ${d.getFullYear()}`;
+const fmtMs=d=>`${d.getDate()} ${MMS[d.getMonth()]} ${d.getFullYear()}`;
+const short=d=>`${DEN[d.getDay()].slice(0,3)} ${d.getDate()} ${MEN[d.getMonth()].slice(0,3)}`;
+const firstMon=(y,m)=>{let d=new Date(y,m,1);while(d.getDay()!==1)d=addDays(d,1);return d};
+const TPL_EN=`Technical training reminder\n\nCourse: {course_en}\nDate: {day_en}, {date_en}\nTime: {time}\nVenue: {venue}\nTrainer: {trainer}\n{note}\n\nPlease be on time. If you cannot attend, please contact {sender}.`;
+const TPL_MS=`Peringatan latihan teknikal\n\nKursus: {course_ms}\nTarikh: {day_ms}, {date_ms}\nMasa: {time}\nTempat: {venue}\nJurulatih: {trainer}\n{note}\n\nSila hadir tepat pada masanya. Jika tidak dapat hadir, sila hubungi {sender}.`;
+const DEF={sender:'',to:'',time:'',venue:'',fri:false,en:TPL_EN,ms:TPL_MS};
+const KEYS=['course_en','course_ms','day_en','date_en','day_ms','date_ms','time','venue','trainer','note','sender'];
+
+const S={courses:{},sessions:{},holidays:{},settings:{}};
+let db=null,dl=null,mode='local';
+const LS='tcs.v1';
+const isFile=location.protocol==='file:';
+const inClaude=!!(window.claude&&window.claude.use);
+const cfg=()=>({...DEF,...(S.settings.main||{})});
+
+/* ---------- sample data, used only when the page is opened as a local file ---------- */
+const DEMO={
+ courses:{
+  c1:{order:1,en:'Product fundamentals refresher',ms:'Ulang kaji asas produk',sample:true},
+  c2:{order:2,en:'Fault diagnosis and troubleshooting',ms:'Diagnosis kerosakan dan penyelesaian masalah',sample:true},
+  c3:{order:3,en:'Preventive maintenance procedures',ms:'Prosedur penyelenggaraan pencegahan',sample:true},
+  c4:{order:4,en:'Writing clear service reports',ms:'Penulisan laporan servis yang jelas',sample:true},
+  c5:{order:5,en:'Workplace safety and lockout procedures',ms:'Keselamatan tempat kerja dan prosedur penguncian',sample:true},
+  c6:{order:6,en:'Explaining technical issues to customers',ms:'Menerangkan isu teknikal kepada pelanggan',sample:true}},
+ sessions:{'2026-12-3':{courseId:'c5'},'2026-12-4':{courseId:'c6'},'2027-01-1':{courseId:'c1'},'2027-01-2':{courseId:'c2'},'2027-01-3':{courseId:'c3'},'2027-01-4':{courseId:'c4'}},
+ holidays:{
+  '2026-12-25':{name:'Christmas Day',scope:'national'},
+  '2027-01-01':{name:"New Year's Day",scope:'state'},
+  '2027-01-06':{name:"Isra and Mi'raj (some states)",scope:'state',tentative:true},
+  '2027-01-22':{name:'Thaipusam',scope:'state'},
+  '2027-02-01':{name:'Federal Territory Day',scope:'state'},
+  '2027-02-06':{name:'Chinese New Year',scope:'national'},
+  '2027-02-07':{name:'Chinese New Year (day 2)',scope:'national'},
+  '2027-02-24':{name:'Nuzul Al-Quran',scope:'state',tentative:true},
+  '2027-03-10':{name:'Hari Raya Aidilfitri',scope:'national',tentative:true},
+  '2027-03-11':{name:'Hari Raya Aidilfitri (day 2)',scope:'national',tentative:true},
+  '2027-05-01':{name:'Labour Day',scope:'national'},
+  '2027-05-17':{name:'Hari Raya Haji',scope:'national',tentative:true},
+  '2027-05-18':{name:'Hari Raya Haji (day 2, some states)',scope:'state',tentative:true},
+  '2027-05-20':{name:'Wesak Day',scope:'national'},
+  '2027-06-06':{name:'Awal Muharram',scope:'national',tentative:true},
+  '2027-06-07':{name:"Agong's Birthday",scope:'national'},
+  '2027-08-15':{name:"Prophet Muhammad's Birthday",scope:'national',tentative:true},
+  '2027-08-31':{name:'National Day',scope:'national'},
+  '2027-09-16':{name:'Malaysia Day',scope:'national'},
+  '2027-10-28':{name:'Deepavali',scope:'national'},
+  '2027-12-11':{name:"Sultan of Selangor's Birthday",scope:'state'},
+  '2027-12-25':{name:'Christmas Day',scope:'national'}},
+ settings:{main:{time:'9:00 am – 5:00 pm',venue:'Training room, Level 2',to:'',sender:'you@example.com'}}
+};
+
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){for(const k in S)S[k]=j[k]||{};return true}}catch(e){}return false}
+function saveLocal(){if(mode!=='local')return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+
+/* ---------- saving with undo ---------- */
+let undo=null,tt=0;
+function toast(msg,u){undo=u||null;$('#tmsg').textContent=msg;$('#tundo').hidden=!u;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('#toast').hidden=true},6000)}
+async function write(col,id,data){
+  if(data==null)delete S[col][id];else S[col][id]=data;
+  render();saveLocal();
+  if(db){try{const r=db.doc(col+'/'+id);data==null?await r.delete():await r.set(data)}catch(e){toast('Could not save to your account: '+(e.message||e.code||e))}}
+}
+async function change(col,id,data,label){
+  const prev=S[col][id]?JSON.parse(JSON.stringify(S[col][id])):null;
+  await write(col,id,data);
+  toast(label,()=>write(col,id,prev));
+}
+
+/* ---------- dialogs ---------- */
+function ask(title,body,ok='Confirm'){
+  return new Promise(res=>{
+    $('#mt').textContent=title;$('#mb').textContent=body;$('#mok').textContent=ok;$('#modal').hidden=false;$('#mok').focus();
+    const done=v=>{$('#modal').hidden=true;res(v)};
+    $('#mok').onclick=()=>done(true);$('#mno').onclick=()=>done(false);
+  });
+}
+
+/* ---------- schedule logic ---------- */
+function sessionsFor(y,m){
+  const fm=firstMon(y,m);
+  return [1,2,15,16].map((off,i)=>{
+    const n=i+1,id=`${y}-${pad(m+1)}-${n}`,rec=S.sessions[id]||{},def=addDays(fm,off);
+    const date=okDate(rec.date)?parse(rec.date):def;
+    return {id,n,week:n<3?1:3,def,date,moved:ymd(date)!==ymd(def),rec,course:rec.courseId?S.courses[rec.courseId]||null:null};
+  });
+}
+function remindOn(s){
+  let r=addDays(s.date,-3);const c=cfg();
+  if(c.fri){if(r.getDay()===6)r=addDays(r,-1);else if(r.getDay()===0)r=addDays(r,-2)}
+  return r;
+}
+function freeDay(s,all){
+  const mon=addDays(s.date,-((s.date.getDay()+6)%7)),taken=new Set(all.map(x=>ymd(x.date)));
+  for(let i=0;i<5;i++){const d=addDays(mon,i);if(d.getMonth()!==s.date.getMonth())continue;if(!taken.has(ymd(d))&&!S.holidays[ymd(d)])return d}
+  return null;
+}
+function vals(s){
+  const c=cfg(),co=s.course||{};
+  return {course_en:co.en||'',course_ms:co.ms||'',day_en:DEN[s.date.getDay()],date_en:fmtEn(s.date),day_ms:DMS[s.date.getDay()],date_ms:fmtMs(s.date),
+    time:co.time||c.time||'',venue:co.venue||c.venue||'',trainer:co.trainer||'',note:s.rec.note||'',sender:c.sender||''};
+}
+function fill(tpl,v,bad){
+  return String(tpl).split('\n').filter(l=>{
+    const ks=[...l.matchAll(/\{(\w+)\}/g)].map(x=>x[1]);
+    ks.forEach(k=>{if(!KEYS.includes(k))bad.add(k)});
+    return ks.every(k=>!KEYS.includes(k)||String(v[k]||'').trim()!=='');
+  }).map(l=>l.replace(/\{(\w+)\}/g,(m,k)=>KEYS.includes(k)?v[k]:m)).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+function check(s,all){
+  const p=[],v=vals(s),ds=ymd(s.date),h=S.holidays[ds];
+  if(h){const hard=h.scope!=='state'&&!h.tentative;p.push({lv:hard?'err':'warn',t:`${hard?'Holiday clash':'Check'}: ${h.name}${h.tentative?' (tentative date)':''}${h.scope==='state'?' (state holiday: does it apply to your office?)':''}`,fix:true})}
+  if(s.date.getDay()===0||s.date.getDay()===6)p.push({lv:'err',t:'This date is a weekend.'});
+  if(all.some(x=>x!==s&&ymd(x.date)===ds))p.push({lv:'err',t:'Two sessions share this date.'});
+  if(s.moved&&s.date.getMonth()!==s.def.getMonth())p.push({lv:'warn',t:'Moved outside this month.'});
+  if(s.rec.courseId&&!s.course)p.push({lv:'err',t:'The chosen course was deleted. Choose another.'});
+  else if(!s.course)p.push({lv:'err',t:'No course chosen yet.'});
+  if(!v.time)p.push({lv:'err',t:'Time is missing (Settings or course).'});
+  if(!v.venue)p.push({lv:'err',t:'Venue is missing (Settings or course).'});
+  if(!v.sender)p.push({lv:'err',t:'Your contact email is missing (Settings).'});
+  if(s.course&&!s.course.ms)p.push({lv:'err',ms:true,t:'Malay course name is missing. The Bahasa Melayu message is blocked until it is added.'});
+  if(s.course&&s.course.sample)p.push({lv:'warn',t:'This is a sample course. Replace it with your real course.'});
+  const bad=new Set(),c=cfg();
+  const en=fill(c.en,v,bad),ms=fill(c.ms,v,bad);
+  if(bad.size)p.push({lv:'err',t:'Unknown field in template: {'+[...bad].join('}, {')+'}'});
+  const blockEn=p.some(x=>x.lv==='err'&&!x.ms),blockMs=p.some(x=>x.lv==='err');
+  return {p,en,ms,blockEn,blockMs};
+}
+function status(s,r){
+  if(s.rec.sent)return['Sent '+short(parse(s.rec.sent)),'c-sent'];
+  if(r.blockMs)return['Needs attention','c-err'];
+  if(r.p.length)return['Check','c-warn'];
+  return['Ready','c-ok'];
+}
+
+/* ---------- view ---------- */
+const now=new Date();
+let vy=now.getFullYear(),vm=now.getMonth();
+
+function render(){
+  const c=cfg(),today=ymd(new Date());
+  $('#mname').textContent=`${MEN[vm].slice(0,3)} ${vy}`;
+  $('#monthTitle').textContent=`${MEN[vm]} ${vy}`;
+  $('#sample').hidden=!Object.values(S.courses).some(x=>x.sample);
+  const ss=sessionsFor(vy,vm),rs=ss.map(s=>check(s,ss));
+  const byDate={},remDate={};ss.forEach((s,i)=>{byDate[ymd(s.date)]=s;remDate[ymd(remindOn(s))]=s});
+  /* calendar */
+  const first=new Date(vy,vm,1);let d=addDays(first,-((first.getDay()+6)%7));const last=new Date(vy,vm+1,0);
+  let h=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="h">${x}</div>`).join('');
+  while(d<=last||d.getDay()!==1){
+    const k=ymd(d),s=byDate[k],ho=S.holidays[k],rm=remDate[k];
+    const cls=['c',d.getMonth()!==vm?'out':'',s?'train':'',ho?'hol':'',rm?'rem':'',k===today?'today':''].join(' ');
+    const lab=s?(s.course?s.course.en:'Training')+'':ho?ho.name:rm?'Send reminder':'';
+    h+=`<div class="${cls}"><b>${d.getDate()}</b>${lab?`<i>${esc(lab)}</i>`:''}</div>`;
+    d=addDays(d,1);if(d.getDay()===1&&d>last)break;
+  }
+  $('#cal').innerHTML=h;
+  /* month list */
+  $('#mlist').innerHTML=ss.map((s,i)=>{const[st,cl]=status(s,rs[i]);return `<a class="li" href="#s${s.n}" style="text-decoration:none;color:inherit"><div class="d">${s.date.getDate()}<small>${DEN[s.date.getDay()].slice(0,3)}</small></div><div><div>${esc(s.course?s.course.en:'No course chosen')}</div><div class="small">Week ${s.week} · reminder ${short(remindOn(s))}${s.moved?' · moved':''}</div></div><span class="chip ${cl}">${st}</span></a>`}).join('');
+  /* this week */
+  const t=new Date(),mon=addDays(t,-((t.getDay()+6)%7)),sun=addDays(mon,6);
+  $('#weekrange').textContent=`${short(mon)} – ${short(sun)} ${sun.getFullYear()}. Overdue reminders that were never sent also show here.`;
+  const pool=[];for(let k=-1;k<=1;k++){const dd=new Date(t.getFullYear(),t.getMonth()+k,1);const a=sessionsFor(dd.getFullYear(),dd.getMonth());a.forEach(s=>pool.push([s,check(s,a)]))}
+  const due=pool.filter(([s])=>{const r=remindOn(s);return !s.rec.sent&&r<=sun&&ymd(s.date)>=ymd(t)&&(r>=mon||r<mon)}).filter(([s])=>remindOn(s)<=sun);
+  $('#due').innerHTML=due.length?due.map(([s,r])=>{const rr=remindOn(s),od=ymd(rr)<ymd(mon),[st,cl]=status(s,r);
+    return `<div class="li"><div><strong>${esc(s.course?s.course.en:'No course chosen')}</strong><div class="small">Training ${short(s.date)} · send ${od?'<span class="c-err">overdue, was due '+short(rr)+'</span>':short(rr)}${[0,6].includes(rr.getDay())?' (weekend)':''}</div></div><div class="row"><span class="chip ${cl}">${st}</span><button data-go="${s.id}">Open</button></div></div>`}).join('')
+    :`<div class="li"><div>No reminders are due this week. The next one is shown on the calendar with an outline.</div></div>`;
+  /* cards */
+  const due1=new Set(due.map(([s])=>s.id));
+  $('#cards').innerHTML=ss.map((s,i)=>card(s,rs[i],ss,due1.has(s.id))).join('');
+  ss.forEach(s=>{const im=imgs[s.id];if(im){const el=document.getElementById('img-'+s.id);if(el)el.src=im}});
+  /* courses */
+  const cs=Object.entries(S.courses).sort((a,b)=>(a[1].order||0)-(b[1].order||0));
+  $('#ctable').innerHTML=`<thead><tr><th>#</th><th>English</th><th>Bahasa Melayu</th><th>Trainer</th><th>Venue / time</th><th></th></tr></thead><tbody>${cs.map(([id,x],i)=>`<tr><td>${i+1}</td><td>${esc(x.en)}${x.sample?' <span class="chip c-warn">sample</span>':''}</td><td>${x.ms?esc(x.ms):'<span class="c-err">missing</span>'}</td><td>${esc(x.trainer||'')}</td><td>${esc([x.venue,x.time].filter(Boolean).join(' · ')||'default')}</td><td><div class="row"><button data-ced="${id}">Edit</button><button data-cdel="${id}">Delete</button></div></td></tr>`).join('')||'<tr><td colspan="6">No courses yet. Add one, or paste your list from the PDF below.</td></tr>'}</tbody>`;
+  /* holidays */
+  const hs=Object.entries(S.holidays).filter(([k])=>k.slice(0,4)>=String(vy-1)).sort();
+  $('#htable').innerHTML=`<thead><tr><th>Date</th><th>Holiday</th><th>Type</th><th></th></tr></thead><tbody>${hs.map(([k,x])=>{const dd=parse(k);return `<tr><td>${short(dd)} ${dd.getFullYear()}</td><td>${esc(x.name)}${x.tentative?' <span class="chip c-warn">tentative</span>':''}</td><td>${esc(x.scope||'')}</td><td><button data-hdel="${k}">Remove</button></td></tr>`}).join('')||'<tr><td colspan="4">No holidays listed.</td></tr>'}</tbody>`;
+  /* settings (don't overwrite a field being edited) */
+  [['s_sender','sender'],['s_to','to'],['s_time','time'],['s_venue','venue'],['s_en','en'],['s_ms','ms']].forEach(([i,k])=>{const e=$('#'+i);if(document.activeElement!==e)e.value=c[k]||''});
+  if(document.activeElement!==$('#s_fri'))$('#s_fri').checked=!!c.fri;
+}
+
+function card(s,r,all,open){
+  const[st,cl]=status(s,r),c=cfg(),rr=remindOn(s);
+  const opts=Object.entries(S.courses).sort((a,b)=>(a[1].order||0)-(b[1].order||0)).map(([id,x])=>`<option value="${id}"${s.rec.courseId===id?' selected':''}>${esc(x.en)}${x.ms?' / '+esc(x.ms):''}</option>`).join('');
+  const alt=r.p.some(x=>x.fix)?freeDay(s,all):null;
+  const subj=`Technical training reminder / Peringatan latihan teknikal - ${short(s.date)}`;
+  const both=r.en+'\n\n——————\n\n'+r.ms;
+  const mail=`mailto:${encodeURIComponent(c.to||'')}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(both)}`;
+  const wa=`https://wa.me/?text=${encodeURIComponent(both)}`;
+  return `<article class="card" id="s${s.n}">
+  <div class="hd"><div><div class="small">Week ${s.week} · session ${s.n} of 4${s.moved?' · moved from '+short(s.def):''}</div><div class="big">${DEN[s.date.getDay()]}, ${fmtEn(s.date)}</div><div class="small">${DMS[s.date.getDay()]}, ${fmtMs(s.date)} · reminder ${DEN[rr.getDay()]} ${fmtEn(rr)}${[0,6].includes(rr.getDay())?' (weekend)':''}</div></div><span class="chip ${cl}">${st}</span></div>
+  <div><label for="sel-${s.id}">Course</label><select id="sel-${s.id}" data-sel="${s.id}"><option value="">Choose a course…</option>${opts}</select></div>
+  ${r.p.length?`<ul class="probs">${r.p.map(x=>`<li class="${x.lv}">${esc(x.t)}</li>`).join('')}</ul>`:''}
+  <div class="row">${alt?`<button class="pri" data-move="${s.id}" data-to="${ymd(alt)}">Move to ${short(alt)}</button>`:''}${s.moved?`<button data-reset="${s.id}">Back to ${short(s.def)}</button>`:''}<label for="dt-${s.id}" class="small" style="margin:0">Change date</label><input type="date" id="dt-${s.id}" data-date="${s.id}" value="${ymd(s.date)}" style="width:auto"></div>
+  <div><label for="note-${s.id}">Extra note for this session (optional, goes into the message)</label><input id="note-${s.id}" data-note="${s.id}" value="${esc(s.rec.note||'')}" placeholder="e.g. Bring your laptop / Sila bawa komputer riba"></div>
+  <details${open?' open':''}><summary>Message and image</summary>
+   <div class="msgs"><pre class="msg">${r.blockEn?'<span class="c-err">Fix the red items above first.</span>':esc(r.en)}</pre><pre class="msg">${r.blockMs?'<span class="c-err">Sila betulkan perkara bertanda merah di atas dahulu.</span>':esc(r.ms)}</pre></div>
+   <div class="row" style="margin-top:10px">
+    <button data-copy="${s.id}" data-l="en"${r.blockEn?' disabled':''}>Copy English</button>
+    <button data-copy="${s.id}" data-l="ms"${r.blockMs?' disabled':''}>Copy Bahasa Melayu</button>
+    <button class="pri" data-copy="${s.id}" data-l="both"${r.blockMs?' disabled':''}>Copy both</button>
+    <a class="btn${r.blockMs?' off':''}" href="${esc(mail)}" target="_blank" rel="noopener">Email draft</a>
+    <a class="btn${r.blockMs?' off':''}" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>
+   </div>
+   <p class="small">Email draft opens your mail app${c.to?' addressed to your staff list':''}. If it doesn’t open, use Copy both and paste into Yahoo Mail.</p>
+   <div class="row"><button data-img="${s.id}"${r.blockMs?' disabled':''}>Make image</button><button data-saveimg="${s.id}"${imgs[s.id]?'':' hidden'}>Save image</button></div>
+   <img id="img-${s.id}" alt="Banner image for this training session"${imgs[s.id]?'':' hidden'}>
+   <p class="small"${imgs[s.id]?'':' hidden'}>On a phone, press and hold the image to save or share it.</p>
+  </details>
+  <div class="row">${s.rec.sent?`<span class="small">Marked as sent on ${fmtEn(parse(s.rec.sent))}.</span><button data-unsent="${s.id}">Undo “sent”</button>`:`<button data-sent="${s.id}"${r.blockMs?' disabled':''}>Mark as sent</button>`}</div>
+ </article>`;
+}
+
+/* ---------- image ---------- */
+const imgs={};
+function wrap(x,text,max){
+  const out=[];let line='';
+  const toks=text.split(/(\s+)/);
+  for(const t of toks){const tryl=line+t;if(x.measureText(tryl).width>max&&line.trim()){out.push(line.trim());line=t.trimStart()}else line=tryl}
+  if(line.trim())out.push(line.trim());return out;
+}
+async function fonts(){try{await Promise.all(['700 48px Inter','400 30px Inter','600 48px "Inter Tight"','400 28px Inter'].map(f=>document.fonts.load(f,'Aa')))}catch(e){}}
+async function banner(s){
+  await fonts();
+  const v=vals(s),cv=document.createElement('canvas');cv.width=1200;cv.height=630;const x=cv.getContext('2d');
+  const F='Inter,"Segoe UI",Arial,sans-serif';
+  x.fillStyle='#1a0f1f';x.fillRect(0,0,1200,630);
+  x.fillStyle='#ff8fa3';x.fillRect(0,0,380,630);
+  /* calendar page */
+  x.fillStyle='#00000026';x.beginPath();x.roundRect(78,128,240,330,22);x.fill();
+  x.fillStyle='#fff';x.beginPath();x.roundRect(66,114,240,330,22);x.fill();
+  x.fillStyle='#8f7aa8';x.beginPath();x.roundRect(66,114,240,74,[22,22,0,0]);x.fill();
+  x.fillStyle='#fff';x.font=`600 34px "Inter Tight",${F}`;x.textAlign='center';x.fillText(MEN[s.date.getMonth()].toUpperCase().slice(0,3)+' '+s.date.getFullYear(),186,164);
+  x.fillStyle='#1a0f1f';x.font=`600 140px "Inter Tight",${F}`;x.fillText(String(s.date.getDate()),186,330);
+  x.font=`700 28px ${F}`;x.fillText(DEN[s.date.getDay()],186,372);x.fillText(DMS[s.date.getDay()],186,412);
+  x.fillStyle='#e9e3ee';[96,276].forEach(px=>{x.beginPath();x.arc(px,114,10,0,7);x.fill()});
+  x.fillStyle='#1a0f1f';x.font=`700 30px ${F}`;x.fillText('Week '+s.week+' · Minggu '+s.week,186,530);
+  x.textAlign='left';
+  x.fillStyle='#ff8fa3';x.font=`700 28px ${F}`;x.fillText('TECHNICAL TRAINING · LATIHAN TEKNIKAL',430,96);
+  x.fillStyle='#fff';x.font=`600 52px "Inter Tight",${F}`;let y=170;
+  wrap(x,v.course_en,720).slice(0,2).forEach(l=>{x.fillText(l,430,y);y+=60});
+  x.fillStyle='#ffc2cd';x.font=`600 36px ${F}`;wrap(x,v.course_ms,720).slice(0,2).forEach(l=>{x.fillText(l,430,y+4);y+=46});
+  y+=34;x.fillStyle='#d9cde0';x.font=`400 30px Inter,${F}`;
+  [[fmtEn(s.date)],[v.time],[v.venue],[v.trainer?'Trainer / Jurulatih: '+v.trainer:'']].forEach(([t])=>{if(t&&y<600){wrap(x,t,720).slice(0,1).forEach(l=>{x.fillText(l,430,y)});y+=46}});
+  return cv;
+}
+const toBlob=cv=>new Promise(r=>cv.toBlob(r,'image/png'));
+async function save(filename,blob){
+  if(dl){try{await dl.save({filename,data:blob});toast('Saved '+filename)}catch(e){toast(e.code==='declined'?'Download cancelled.':e.code==='host_unavailable'?'This app can’t save files. Open the page in a browser to download.':'Could not download: '+(e.message||e.code))}return}
+  if(!inClaude){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return}
+  toast('Downloading isn’t available in this view.');
+}
+
+/* ---------- PDF ---------- */
+async function buildPdf(y,m){
+  const J=window.jspdf&&window.jspdf.jsPDF;if(!J)throw new Error('PDF library did not load. Check your connection and try again.');
+  await fonts();
+  const ss=sessionsFor(y,m),rs=ss.map(s=>check(s,ss)),c=cfg();
+  const doc=new J({unit:'mm',format:'a4'});
+  const cl=s=>String(s).replace(/[–—]/g,'-');
+  const T=(t,x,yy,o)=>doc.text(Array.isArray(t)?t.map(cl):cl(t),x,yy,o);
+  doc.setFillColor(26,15,31);doc.rect(0,0,210,34,'F');doc.setTextColor(255,255,255);
+  doc.setFont('helvetica','bold');doc.setFontSize(20);T(`Training course schedule - ${MEN[m]} ${y}`,15,18);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);T(`Rule: Tuesday + Wednesday of Week 1 and Week 3. Reminder ${c.fri?'3 days before (weekend moves to Friday)':'3 days before'}. Generated ${fmtEn(new Date())}.`,15,27);
+  doc.setTextColor(20,20,20);let yy=48;
+  doc.setFont('helvetica','bold');doc.setFontSize(10);[['Session',15],['Training date',35],['Course',78],['Send reminder',140],['Status',178]].forEach(([t,x])=>T(t,x,yy));
+  doc.setDrawColor(200);doc.line(15,yy+2,195,yy+2);yy+=9;doc.setFont('helvetica','normal');
+  ss.forEach((s,i)=>{const[st]=status(s,rs[i]),cl=doc.splitTextToSize(s.course?s.course.en:'No course chosen',58);
+    T(`${s.n} (Wk ${s.week})`,15,yy);T(`${DEN[s.date.getDay()].slice(0,3)} ${fmtEn(s.date)}`,35,yy);T(cl,78,yy);T(short(remindOn(s)),140,yy);T(st,178,yy);
+    yy+=Math.max(1,cl.length)*5+4;doc.line(15,yy-4,195,yy-4)});
+  yy+=4;doc.setFontSize(9);doc.setTextColor(90);
+  const notes=[];ss.forEach((s,i)=>rs[i].p.forEach(p=>notes.push(`Session ${s.n}: ${p.t}`)));
+  T(doc.splitTextToSize(notes.length?'Items to check:\n'+notes.join('\n'):'All 4 sessions are ready.',180),15,yy);
+  for(let i=0;i<ss.length;i++){
+    const s=ss[i],r=rs[i];doc.addPage();doc.setTextColor(20,20,20);
+    doc.setFont('helvetica','bold');doc.setFontSize(14);T(`Session ${s.n} - ${DEN[s.date.getDay()]}, ${fmtEn(s.date)}`,15,16);
+    doc.setFont('helvetica','normal');doc.setFontSize(10);T(`Send reminder on ${DEN[remindOn(s).getDay()]}, ${fmtEn(remindOn(s))}`,15,22);
+    if(r.blockMs){doc.setTextColor(200,40,40);T(doc.splitTextToSize('NOT READY - fix in the app before sending:\n'+r.p.filter(p=>p.lv==='err').map(p=>'- '+p.t).join('\n'),180),15,34);continue}
+    const b=await banner(s);doc.addImage(b.toDataURL('image/jpeg',.88),'JPEG',15,27,180,94.5);
+    let py=131;doc.setFont('helvetica','bold');doc.setFontSize(11);T('Message - English (copy and paste)',15,py);py+=6;
+    doc.setFont('helvetica','normal');doc.setFontSize(10.5);const en=doc.splitTextToSize(r.en.replace(/[–—]/g,'-'),180);T(en,15,py);py+=en.length*4.7+6;
+    doc.setFont('helvetica','bold');doc.setFontSize(11);T('Mesej - Bahasa Melayu (salin dan tampal)',15,py);py+=6;
+    doc.setFont('helvetica','normal');doc.setFontSize(10.5);T(doc.splitTextToSize(r.ms.replace(/[–—]/g,'-'),180),15,py);
+  }
+  return doc.output('blob');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button,[data-go]');if(!b)return;const ds=b.dataset;
+  const find=id=>{const[y,m]=id.split('-').map(Number);const a=sessionsFor(y,m-1);const s=a.find(x=>x.id===id);return[s,check(s,a)]};
+  if(ds.go){const[y,m]=ds.go.split('-').map(Number);vy=y;vm=m-1;render();document.getElementById('s'+ds.go.split('-')[2])?.scrollIntoView({behavior:'smooth'});return}
+  if(ds.copy){const[s,r]=find(ds.copy);const t=ds.l==='en'?r.en:ds.l==='ms'?r.ms:r.en+'\n\n——————\n\n'+r.ms;
+    try{await navigator.clipboard.writeText(t);toast('Copied. Paste it into your email or chat.')}catch(err){toast('Copy was blocked. Press and hold the message text to copy it.')}return}
+  if(ds.img){const[s]=find(ds.img);const cv=await banner(s);imgs[s.id]=cv.toDataURL('image/png');render();return}
+  if(ds.saveimg){const[s]=find(ds.saveimg);const cv=await banner(s);await save(`Training-${ymd(s.date)}.png`,await toBlob(cv));return}
+  if(ds.sent){const[s]=find(ds.sent);if(await ask('Mark this reminder as sent?',`${s.course?s.course.en:''}\nTraining on ${fmtEn(s.date)}.\n\nOnly confirm after you have actually sent it.`,'Yes, I sent it'))change('sessions',s.id,{...s.rec,sent:ymd(new Date())},'Marked as sent');return}
+  if(ds.unsent){const[s]=find(ds.unsent);if(await ask('Undo “sent”?','The reminder will show as not sent again.','Undo'))change('sessions',s.id,(({sent,...o})=>o)(s.rec),'Marked as not sent');return}
+  if(ds.move){const[s]=find(ds.move);const to=parse(ds.to);if(await ask('Move this training day?',`From ${DEN[s.date.getDay()]}, ${fmtEn(s.date)}\nTo ${DEN[to.getDay()]}, ${fmtEn(to)}\n\nThe reminder date moves with it. Tell your staff if you already announced the old date.`,'Move it'))change('sessions',s.id,{...s.rec,date:ds.to},'Date moved');return}
+  if(ds.reset){const[s]=find(ds.reset);if(await ask('Move back to the default date?',`${DEN[s.def.getDay()]}, ${fmtEn(s.def)}`,'Move back'))change('sessions',s.id,(({date,...o})=>o)(s.rec),'Date reset');return}
+  if(ds.ced){openCourse(ds.ced);return}
+  if(ds.cdel){const x=S.courses[ds.cdel];const used=Object.entries(S.sessions).filter(([,v])=>v.courseId===ds.cdel).map(([k])=>k);
+    if(await ask('Delete this course?',`${x.en}${x.ms?' / '+x.ms:''}${used.length?`\n\nIt is chosen for ${used.length} session(s). Those sessions will need a new course.`:''}`,'Delete'))change('courses',ds.cdel,null,'Course deleted');return}
+  if(ds.hdel){const x=S.holidays[ds.hdel];if(await ask('Remove this holiday?',`${x.name}, ${fmtEn(parse(ds.hdel))}\n\nTraining days on this date will no longer be flagged.`,'Remove'))change('holidays',ds.hdel,null,'Holiday removed');return}
+});
+document.addEventListener('change',async e=>{
+  const t=e.target,ds=t.dataset;
+  if(ds.sel){const id=ds.sel,rec=S.sessions[id]||{};change('sessions',id,{...rec,courseId:t.value||null},'Course updated');return}
+  if(ds.note){const id=ds.note,rec=S.sessions[id]||{};change('sessions',id,{...rec,note:t.value.trim()},'Note saved');return}
+  if(ds.date){const id=ds.date,[y,m]=id.split('-').map(Number),a=sessionsFor(y,m-1),s=a.find(x=>x.id===id);
+    if(!okDate(t.value)){t.value=ymd(s.date);return}
+    const to=parse(t.value);
+    if(await ask('Change this training day?',`From ${DEN[s.date.getDay()]}, ${fmtEn(s.date)}\nTo ${DEN[to.getDay()]}, ${fmtEn(to)}`,'Change date'))change('sessions',id,{...(S.sessions[id]||{}),date:t.value},'Date changed');else t.value=ymd(s.date);return}
+});
+$('#tundo').onclick=()=>{const u=undo;undo=null;$('#toast').hidden=true;if(u)u()};
+$('#prev').onclick=()=>{vm--;if(vm<0){vm=11;vy--}render()};
+$('#next').onclick=()=>{vm++;if(vm>11){vm=0;vy++}render()};
+$('#thism').onclick=()=>{vy=now.getFullYear();vm=now.getMonth();render()};
+$('#pdf').onclick=async()=>{const b=$('#pdf');b.disabled=true;b.textContent='Building PDF…';
+  try{const blob=await buildPdf(vy,vm);await save(`Training-schedule-${vy}-${pad(vm+1)}.pdf`,blob)}catch(e){toast(e.message)}
+  b.disabled=false;b.textContent='Download PDF list'};
+$('#fill').onclick=async()=>{
+  const ss=sessionsFor(vy,vm),cs=Object.entries(S.courses).sort((a,b)=>(a[1].order||0)-(b[1].order||0));
+  if(!cs.length){toast('Add courses first.');return}
+  const prior=Object.entries(S.sessions).filter(([k,v])=>k<ss[0].id&&v.courseId&&S.courses[v.courseId]).sort().pop();
+  let i=prior?cs.findIndex(([id])=>id===prior[1].courseId)+1:0;const plan=[];
+  ss.forEach(s=>{if(!s.rec.courseId||!s.course){plan.push([s,cs[i%cs.length]]);i++}});
+  if(!plan.length){toast('All 4 sessions already have a course.');return}
+  if(await ask('Fill empty sessions in course-list order?',plan.map(([s,[,c]])=>`${short(s.date)}: ${c.en}`).join('\n'),'Fill them'))
+    for(const[s,[id]]of plan)await write('sessions',s.id,{...(S.sessions[s.id]||{}),courseId:id});
+};
+/* courses */
+let editing=null;
+function openCourse(id){editing=id||null;const x=id?S.courses[id]:{};$('#ct').textContent=id?'Edit course':'Add a course';
+  [['c_en','en'],['c_ms','ms'],['c_tr','trainer'],['c_ve','venue'],['c_ti','time']].forEach(([i,k])=>$('#'+i).value=x[k]||'');$('#cmodal').hidden=false;$('#c_en').focus()}
+$('#cadd').onclick=()=>openCourse(null);
+$('#ccancel').onclick=()=>{$('#cmodal').hidden=true};
+$('#cform').onsubmit=e=>{e.preventDefault();const en=$('#c_en').value.trim();if(!en)return;
+  const id=editing||'c'+Date.now().toString(36),old=editing?S.courses[editing]:{};
+  const o=Object.values(S.courses).reduce((m,x)=>Math.max(m,x.order||0),0);
+  const rec={order:old.order||o+1,en,ms:$('#c_ms').value.trim(),trainer:$('#c_tr').value.trim(),venue:$('#c_ve').value.trim(),time:$('#c_ti').value.trim()};
+  $('#cmodal').hidden=true;change('courses',id,rec,editing?'Course updated':'Course added')};
+let parsed=[];
+$('#impgo').onclick=()=>{
+  const lines=$('#imp').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);parsed=[];const bad=[];
+  lines.forEach((l,n)=>{const f=l.split(/\s*\|\s*|\t+/).map(x=>x.trim());
+    if(f.length<2&&!/[a-z]{3}/i.test(f[0]))bad.push([n+1,l,'No English course name found']);
+    else if(f.length>5)bad.push([n+1,l,'More than 5 fields: check the separators']);
+    else if(/^(no\.?|#|course|english)/i.test(f[0])&&n===0)bad.push([n+1,l,'Looks like a header row: skipped']);
+    else parsed.push({en:f[0].replace(/^\d+[.)]\s*/,''),ms:f[1]||'',trainer:f[2]||'',venue:f[3]||'',time:f[4]||''})});
+  $('#impout').innerHTML=`<p>${parsed.length} course(s) read.${bad.length?` ${bad.length} line(s) need fixing:`:''}</p>${bad.length?`<ul class="probs">${bad.map(([n,l,w])=>`<li class="err">Line ${n}: ${esc(w)}<br><span class="small">${esc(l)}</span></li>`).join('')}</ul>`:''}
+   ${parsed.length?`<div class="scroll"><table class="stack"><thead><tr><th>English</th><th>Bahasa Melayu</th><th>Trainer</th><th>Venue</th><th>Time</th></tr></thead><tbody>${parsed.map(p=>`<tr><td>${esc(p.en)}</td><td>${p.ms?esc(p.ms):'<span class="c-err">missing</span>'}</td><td>${esc(p.trainer)}</td><td>${esc(p.venue)}</td><td>${esc(p.time)}</td></tr>`).join('')}</tbody></table></div>
+   <div class="row" style="margin-top:8px"><button class="pri" id="impok">Add these ${parsed.length} courses</button>${Object.values(S.courses).some(x=>x.sample)?'<label class="chk"><input type="checkbox" id="impdrop" checked> Remove sample courses</label>':''}</div>`:''}`;
+  const ok=$('#impok');if(ok)ok.onclick=async()=>{
+    const drop=$('#impdrop')?.checked;
+    if(!await ask('Add courses?',`${parsed.length} course(s) will be added to the end of the list.${drop?'\nSample courses will be removed. Sessions using them will need a new course.':''}`,'Add'))return;
+    if(drop)for(const[id,x]of Object.entries(S.courses))if(x.sample)await write('courses',id,null);
+    let o=Object.values(S.courses).reduce((m,x)=>Math.max(m,x.order||0),0);
+    for(const p of parsed)await write('courses','c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),{order:++o,...p});
+    $('#imp').value='';$('#impout').innerHTML='';parsed=[];toast('Courses added.');
+  };
+};
+/* holidays */
+$('#hadd').onclick=()=>{const d=$('#hdate').value,n=$('#hname').value.trim();
+  if(!okDate(d)||!n){toast('Enter a date and a name.');return}
+  change('holidays',d,{name:n,scope:$('#hscope').value,tentative:$('#htent').checked},'Holiday added');$('#hname').value='';$('#htent').checked=false};
+/* settings */
+const setKey={s_sender:'sender',s_to:'to',s_time:'time',s_venue:'venue',s_en:'en',s_ms:'ms'};
+Object.entries(setKey).forEach(([i,k])=>$('#'+i).addEventListener('change',e=>change('settings','main',{...cfg(),[k]:e.target.value},'Settings saved')));
+$('#s_fri').addEventListener('change',e=>change('settings','main',{...cfg(),fri:e.target.checked},'Settings saved'));
+$('#tplreset').onclick=async()=>{if(await ask('Reset both message templates?','Your edited templates will be replaced with the defaults.','Reset'))change('settings','main',{...cfg(),en:TPL_EN,ms:TPL_MS},'Templates reset')};
+
+/* ---------- start ---------- */
+if(isFile){if(!loadLocal()||location.hash==='#demo'||location.hash==='#demopdf'){for(const k in S)S[k]=JSON.parse(JSON.stringify(DEMO[k]));
+  if(location.hash==='#demopdf'){vy=2027;vm=0}}
+  $('#sync').textContent='Opened as a local file: data is saved on this device only.'}
+else if(inClaude){loadLocal();$('#sync').textContent='Connecting to your saved schedule…'}
+else{if(!loadLocal()){S.courses=JSON.parse(JSON.stringify(DEMO.courses));S.holidays=JSON.parse(JSON.stringify(DEMO.holidays))}
+  $('#sync').textContent='Your data is saved in this browser on this device. Use the same phone or PC each time.'}
+render();
+$('#pdfnote').textContent=isFile?'':'';
+
+(async()=>{
+  if(isFile){
+    if(location.hash==='#demopdf'){try{const blob=await buildPdf(2027,0);const buf=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<buf.length;i+=8192)s+=String.fromCharCode.apply(null,buf.subarray(i,i+8192));$('#b64').textContent=btoa(s);document.title='PDF-READY'}catch(e){$('#b64').textContent='ERR '+e.message}}
+    return}
+  const use=window.claude&&window.claude.use;
+  if(!use){mode='local';return}
+  const timer=setTimeout(()=>{$('#sync').textContent='Still connecting… your schedule shows what this device last saw.'},10000);
+  use('downloads').then(d=>{dl=d;if(!d){$('#pdf').disabled=true;$('#pdfnote').textContent='Downloads aren’t available in this view. Open the page on claude.ai, signed in, to download the PDF.'}}).catch(()=>{});
+  try{
+    db=await use('db');
+    if(!db){clearTimeout(timer);mode='local';$('#sync').textContent='Saved on this device only (sign in to sync with your phone).';return}
+    mode='db';const got=new Set();
+    for(const col of ['courses','sessions','holidays','settings']){
+      db.collection(col).onSnapshot(snap=>{
+        if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length&&!got.has(col))return;
+        const o={};snap.docs.forEach(d=>{const id=d.id||(d.ref&&d.ref.id);if(id)o[id]={...d.data()}});S[col]=o;got.add(col);
+        if(got.size===4){clearTimeout(timer);$('#sync').textContent='Synced with your Claude account. Phone and PC show the same schedule.'}
+        render();
+      },err=>{clearTimeout(timer);$('#sync').textContent='Could not load saved data: '+(err.message||err.code||err)});
+    }
+  }catch(e){clearTimeout(timer);$('#sync').textContent='Saved on this device only.';mode='local'}
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#imp,#hdate,#hname,#hscope,#htent,#c_en,#c_ms,#c_tr,#c_ve,#c_ti').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
