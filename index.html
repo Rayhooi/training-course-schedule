@@ -161,7 +161,8 @@ ol.steps{padding-left:1.2em;display:grid;gap:6px;max-width:75ch}
     <h2>Course list</h2>
     <p class="sub">The courses from your PDF. Sessions pick from this list. An English and a Malay name are both needed before a reminder can be sent.</p>
     <div class="scroll"><table class="stack" id="ctable"></table></div>
-    <div class="row" style="margin-top:12px"><button class="pri" id="cadd">Add a course</button></div>
+    <div class="row" style="margin-top:12px"><button class="pri" id="cadd">Add a course</button><button id="gseload">Load the 2027 GSE program</button></div>
+    <p class="small">The 2027 GSE program adds 20 courses (AM loader, Trepel loader, Cartoo belt loader, water truck and lavatory truck, each with operation and emergency, preventive maintenance, hydraulic analysis and electrical analysis) and plans one machine a month from January to October 2027. Trainer, venue and time stay blank for you to fill in.</p>
     <details style="margin-top:16px">
       <summary>Paste courses from your PDF</summary>
       <p class="small">Copy the course table from your PDF and paste it here, one course per line, with the fields separated by | or a tab:<br>English name | Malay name | Trainer | Venue | Time<br>Only the English name is required. Lines that can’t be read are listed for you to fix. Nothing is guessed.</p>
@@ -612,6 +613,29 @@ $('#impgo').onclick=()=>{
     for(const p of parsed)await write('courses','c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),{order:++o,...p});
     $('#imp').value='';$('#impout').innerHTML='';parsed=[];toast('Courses added.');
   };
+};
+/* 2027 GSE program: 5 machines x 4 topics, one machine a month, Jan-May and again Jun-Oct 2027 */
+const GSE_M=[['AM Loader','Pemuat AM'],['Trepel Loader','Pemuat Trepel'],['Cartoo Belt Loader','Pemuat Tali Sawat Cartoo'],['Water Truck','Trak Air'],['Lavatory Truck','Trak Tandas']];
+const GSE_T=[['Operation and Emergency Procedures','Operasi dan Prosedur Kecemasan'],['Preventive Maintenance','Penyelenggaraan Pencegahan'],['Hydraulic Analysis','Analisis Hidraulik'],['Electrical Analysis','Analisis Elektrik']];
+const GSE=GSE_M.flatMap(([me,mm])=>GSE_T.map(([te,tm])=>({en:`${me} - ${te}`,ms:`${mm} - ${tm}`})));
+$('#gseload').onclick=async()=>{
+  const byName=en=>Object.entries(S.courses).find(([,x])=>!x.sample&&(x.en||'').trim().toLowerCase()===en.toLowerCase());
+  const missing=GSE.filter(c=>!byName(c.en)).length;
+  const samples=Object.entries(S.courses).filter(([,x])=>x.sample);
+  const open=[];
+  for(let m=1;m<=10;m++)for(let n=1;n<=4;n++){const id=`2027-${pad(m)}-${n}`,r=S.sessions[id]||{},c=r.courseId&&S.courses[r.courseId];if(!c||c.sample)open.push(id)}
+  if(!missing&&!open.length&&!samples.length){toast('The 2027 GSE program is already loaded.');return}
+  if(!await ask('Load the 2027 GSE program?',[
+    missing?`${missing} course(s) will be added to the end of the course list, with trainer, venue and time blank.`:'All 20 courses are already in the list.',
+    open.length?`${open.length} empty 2027 session(s) from January to October will get a course: one machine a month, with operation and emergency, preventive maintenance, hydraulic analysis and electrical analysis in that order. Sessions that already have a course stay as they are.`:'',
+    samples.length?'Sample courses will be removed.':'',
+    'November and December are left empty for make-ups and assessments.'].filter(Boolean).join('\n\n'),'Load it'))return;
+  for(const[id]of samples)await write('courses',id,null);
+  let o=Object.values(S.courses).reduce((m,x)=>Math.max(m,x.order||0),0);const ids=[];
+  for(let i=0;i<GSE.length;i++){const f=byName(GSE[i].en);if(f){ids.push(f[0]);continue}
+    const id='gse'+pad(i+1);await write('courses',id,{order:++o,en:GSE[i].en,ms:GSE[i].ms,trainer:'',venue:'',time:''});ids.push(id)}
+  for(const sid of open){const[,mm,n]=sid.split('-').map(Number);await write('sessions',sid,{...(S.sessions[sid]||{}),courseId:ids[((mm-1)%5)*4+(n-1)]})}
+  toast('2027 GSE program loaded.');
 };
 /* holidays */
 $('#hadd').onclick=()=>{const d=$('#hdate').value,n=$('#hname').value.trim();
