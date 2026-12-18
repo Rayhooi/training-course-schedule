@@ -1,5 +1,5 @@
 // Network first, cached copy when offline. Data lives in localStorage, not here.
-const CACHE = 'tcs-v1';
+const CACHE = 'tcs-v2';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 
